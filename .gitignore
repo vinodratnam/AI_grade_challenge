@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Project outputs (keep structure, ignore large regeneratable files if needed)
+# data/raw/grade_transitions.csv is committed-friendly; uncomment to ignore:
+# data/raw/grade_transitions.csv
+
+# OS
+.DS_Store
+Thumbs.db

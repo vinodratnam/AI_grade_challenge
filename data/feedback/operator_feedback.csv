@@ -1,0 +1,2 @@
+timestamp,transition_id,minute,risk_probability,risk_level,operator_decision,recommended_params,comment
+2026-07-25T17:33:24.422332+00:00,2,20,0.4862,WARNING,ACCEPT,"{""stock_flow"": 438.69416120001586, ""filler_flow"": 76.05620600791062, ""steam_pressure"": 2.998848847466369, ""machine_speed"": 687.3908298182964}",
