@@ -181,8 +181,23 @@ class HistoricalRetriever:
 
     @staticmethod
     def load(path: Path) -> "HistoricalRetriever":
-        """Load a persisted retriever from disk."""
-        return joblib.load(path)
+        """Load a persisted retriever from disk with robust unpickling fallback."""
+        import sys
+        main_mod = sys.modules.get("__main__")
+        if main_mod and not hasattr(main_mod, "HistoricalRetriever"):
+            setattr(main_mod, "HistoricalRetriever", HistoricalRetriever)
+        try:
+            return joblib.load(path)
+        except Exception:
+            # Re-fit and save if legacy pickle unpickling fails
+            from app.config import ML_FEATURES_PATH, RETRIEVAL_N_NEIGHBORS
+            from ml.prepare_features import split_by_transition
+            df = pd.read_csv(ML_FEATURES_PATH)
+            train_df, _ = split_by_transition(df)
+            retriever = HistoricalRetriever(n_neighbors=RETRIEVAL_N_NEIGHBORS)
+            retriever.fit(train_df)
+            retriever.save(path)
+            return retriever
 
 
 # ---------------------------------------------------------------------------

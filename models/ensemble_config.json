@@ -1,0 +1,198 @@
+{
+  "phase": "Phase 3 \u2014 Hybrid Ensemble",
+  "leakage_check": "PASSED",
+  "split": {
+    "train_transitions": 321,
+    "val_transitions": 80,
+    "test_transitions": 99
+  },
+  "classification": {
+    "model1_name": "RandomForest_baseline",
+    "model2_name": "XGBoost_Classifier",
+    "w1": 0.6,
+    "w2": 0.4,
+    "threshold": 0.45,
+    "val_roc_auc": 0.9969,
+    "test_metrics": {
+      "accuracy": 0.9742,
+      "precision": 0.9653,
+      "recall": 0.9707,
+      "f1": 0.968,
+      "roc_auc": 0.9969,
+      "pr_auc": 0.9959,
+      "confusion_matrix": [
+        [
+          3123,
+          75
+        ],
+        [
+          63,
+          2085
+        ]
+      ]
+    },
+    "early_warning": {
+      "total_risky_transitions": 72,
+      "advance_detected": 65,
+      "late_detected": 7,
+      "missed": 0,
+      "false_warnings": 1,
+      "advance_detection_rate_pct": 90.3,
+      "any_detection_rate_pct": 100.0,
+      "mean_advance_lead_time_min": 3.14,
+      "median_advance_lead_time_min": 3.0,
+      "mean_late_time_min": -1.57
+    },
+    "val_candidate_results": {
+      "RandomForest_baseline": {
+        "accuracy": 0.9745,
+        "precision": 0.9781,
+        "recall": 0.9675,
+        "f1": 0.9728,
+        "roc_auc": 0.9969,
+        "pr_auc": 0.9967
+      },
+      "ExtraTrees_Classifier": {
+        "accuracy": 0.972,
+        "precision": 0.9765,
+        "recall": 0.9636,
+        "f1": 0.97,
+        "roc_auc": 0.9966,
+        "pr_auc": 0.9965
+      },
+      "HistGradientBoosting_Clf": {
+        "accuracy": 0.9741,
+        "precision": 0.9762,
+        "recall": 0.9685,
+        "f1": 0.9723,
+        "roc_auc": 0.9962,
+        "pr_auc": 0.9963
+      },
+      "XGBoost_Classifier": {
+        "accuracy": 0.9727,
+        "precision": 0.9761,
+        "recall": 0.9655,
+        "f1": 0.9708,
+        "roc_auc": 0.9966,
+        "pr_auc": 0.9966
+      }
+    },
+    "best_params": {
+      "RandomForest_baseline": {
+        "n_estimators": 200,
+        "max_depth": 12,
+        "min_samples_leaf": 5
+      },
+      "XGBoost_Classifier": {
+        "subsample": 0.9,
+        "reg_lambda": 1.0,
+        "reg_alpha": 0.1,
+        "n_estimators": 2000,
+        "min_child_weight": 5,
+        "max_depth": 6,
+        "learning_rate": 0.01,
+        "gamma": 0.2,
+        "colsample_bytree": 0.6,
+        "scale_pos_weight": 1.5012987012987014,
+        "random_state": 42,
+        "n_jobs": -1,
+        "verbosity": 0,
+        "best_iteration": 744
+      }
+    }
+  },
+  "regression": {
+    "model1_name": "RandomForest_baseline",
+    "model2_name": "HistGradientBoosting_Reg",
+    "w1": 0.5,
+    "w2": 0.5,
+    "val_mae": 0.2905,
+    "test_metrics": {
+      "mae": 0.2639,
+      "rmse": 0.3967,
+      "r2": 0.9988
+    },
+    "val_candidate_results": {
+      "RandomForest_baseline": {
+        "mae": 0.2995,
+        "rmse": 0.4477,
+        "r2": 0.9985
+      },
+      "ExtraTrees_Regressor": {
+        "mae": 0.2999,
+        "rmse": 0.4535,
+        "r2": 0.9985
+      },
+      "HistGradientBoosting_Reg": {
+        "mae": 0.302,
+        "rmse": 0.4433,
+        "r2": 0.9986
+      },
+      "XGBoost_Regressor": {
+        "mae": 0.3084,
+        "rmse": 0.4482,
+        "r2": 0.9985
+      }
+    },
+    "best_params": {
+      "RandomForest_baseline": {
+        "n_estimators": 200,
+        "max_depth": 14,
+        "min_samples_leaf": 5
+      },
+      "HistGradientBoosting_Reg": {
+        "min_samples_leaf": 10,
+        "max_leaf_nodes": 63,
+        "max_iter": 500,
+        "max_depth": 6,
+        "learning_rate": 0.05,
+        "l2_regularization": 1.0
+      }
+    }
+  },
+  "feature_names": [
+    "minute",
+    "progress",
+    "basis_weight",
+    "basis_weight_setpoint",
+    "stock_flow",
+    "filler_flow",
+    "steam_pressure",
+    "machine_speed",
+    "moisture",
+    "ash",
+    "caliper",
+    "bw_error",
+    "bw_error_pct",
+    "absolute_bw_error",
+    "setpoint_change_1min",
+    "setpoint_change_3min",
+    "stock_flow_error",
+    "stock_flow_error_pct",
+    "filler_flow_error",
+    "filler_flow_error_pct",
+    "steam_pressure_error",
+    "steam_pressure_error_pct",
+    "machine_speed_error",
+    "machine_speed_error_pct",
+    "stock_flow_range_pos",
+    "filler_flow_range_pos",
+    "steam_pressure_range_pos",
+    "machine_speed_range_pos",
+    "basis_weight_trend_1m",
+    "basis_weight_delta_1m",
+    "basis_weight_trend_3m",
+    "stock_flow_trend_1m",
+    "stock_flow_trend_3m",
+    "machine_speed_trend_1m",
+    "machine_speed_trend_3m",
+    "filler_flow_trend_3m",
+    "steam_pressure_trend_3m",
+    "moisture_trend_3m",
+    "ash_trend_3m",
+    "caliper_trend_3m"
+  ],
+  "ensemble_wins_regression": true,
+  "ensemble_wins_classification": false,
+  "training_time_seconds": 1533.7
+}

@@ -1,35 +1,119 @@
 {
   "classifier": {
-    "accuracy": 0.9687,
-    "precision": 0.9679,
-    "recall": 0.9541,
-    "f1": 0.9609,
-    "roc_auc": 0.9954,
+    "accuracy": 0.9742,
+    "precision": 0.9653,
+    "recall": 0.9707,
+    "f1": 0.968,
+    "roc_auc": 0.9969,
+    "pr_auc": 0.9959,
     "confusion_matrix": [
       [
-        3153,
-        69
+        3123,
+        75
       ],
       [
-        100,
-        2078
+        63,
+        2085
       ]
     ]
   },
   "regressor": {
-    "mae": 0.2777,
-    "rmse": 0.4204,
-    "r2": 0.9986
+    "mae": 0.2639,
+    "rmse": 0.3967,
+    "r2": 0.9988
   },
   "warning_lead_time": {
-    "total_risky_transitions": 73,
-    "advance_detected": 52,
-    "late_detected": 19,
-    "missed": 2,
-    "advance_detection_rate_pct": 71.2,
-    "any_detection_rate_pct": 97.3,
-    "mean_advance_lead_time_minutes": 2.46,
-    "median_advance_lead_time_minutes": 2.0,
-    "mean_late_lead_time_minutes": -1.74
+    "total_risky_transitions": 72,
+    "advance_detected": 65,
+    "late_detected": 7,
+    "missed": 0,
+    "false_warnings": 1,
+    "advance_detection_rate_pct": 90.3,
+    "any_detection_rate_pct": 100.0,
+    "mean_advance_lead_time_min": 3.14,
+    "median_advance_lead_time_min": 3.0,
+    "mean_late_time_min": -1.57
+  },
+  "model_comparison": {
+    "classification": {
+      "RandomForest_baseline": {
+        "accuracy": 0.974,
+        "precision": 0.9714,
+        "recall": 0.9637,
+        "f1": 0.9675,
+        "roc_auc": 0.9968,
+        "pr_auc": 0.9957
+      },
+      "ExtraTrees_Classifier": {
+        "accuracy": 0.9742,
+        "precision": 0.975,
+        "recall": 0.9604,
+        "f1": 0.9676,
+        "roc_auc": 0.9971,
+        "pr_auc": 0.9961
+      },
+      "HistGradientBoosting_Clf": {
+        "accuracy": 0.9734,
+        "precision": 0.9665,
+        "recall": 0.9674,
+        "f1": 0.967,
+        "roc_auc": 0.9958,
+        "pr_auc": 0.9949
+      },
+      "XGBoost_Classifier": {
+        "accuracy": 0.9749,
+        "precision": 0.971,
+        "recall": 0.9665,
+        "f1": 0.9687,
+        "roc_auc": 0.9967,
+        "pr_auc": 0.9957
+      },
+      "Hybrid_Ensemble": {
+        "accuracy": 0.9742,
+        "precision": 0.9653,
+        "recall": 0.9707,
+        "f1": 0.968,
+        "roc_auc": 0.9969,
+        "pr_auc": 0.9959
+      }
+    },
+    "regression": {
+      "RandomForest_baseline": {
+        "mae": 0.2754,
+        "rmse": 0.4192,
+        "r2": 0.9986
+      },
+      "ExtraTrees_Regressor": {
+        "mae": 0.2674,
+        "rmse": 0.4046,
+        "r2": 0.9987
+      },
+      "HistGradientBoosting_Reg": {
+        "mae": 0.2724,
+        "rmse": 0.4009,
+        "r2": 0.9987
+      },
+      "XGBoost_Regressor": {
+        "mae": 0.2805,
+        "rmse": 0.406,
+        "r2": 0.9987
+      },
+      "Hybrid_Ensemble": {
+        "mae": 0.2639,
+        "rmse": 0.3967,
+        "r2": 0.9988
+      }
+    }
+  },
+  "ensemble_config": {
+    "clf_model1": "RandomForest_baseline",
+    "clf_model2": "XGBoost_Classifier",
+    "clf_w1": 0.6,
+    "clf_w2": 0.4,
+    "clf_threshold": 0.45,
+    "reg_model1": "RandomForest_baseline",
+    "reg_model2": "HistGradientBoosting_Reg",
+    "reg_w1": 0.5,
+    "reg_w2": 0.5
   }
 }

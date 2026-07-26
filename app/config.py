@@ -29,6 +29,12 @@ REGRESSOR_PATH = MODELS_DIR / "basis_weight_regressor.joblib"
 FEATURE_COLS_PATH = MODELS_DIR / "feature_columns.joblib"
 SCALER_PATH = MODELS_DIR / "retrieval_scaler.joblib"
 
+# Ensemble model paths (Phase 3 -- Hybrid upgrade)
+ENSEMBLE_CLF_PATH = MODELS_DIR / "ensemble_classifier.joblib"
+ENSEMBLE_REG_PATH = MODELS_DIR / "ensemble_regressor.joblib"
+ENSEMBLE_CONFIG_PATH = MODELS_DIR / "ensemble_config.json"
+CLF_THRESHOLD_PATH = MODELS_DIR / "clf_threshold.json"
+
 # ---------------------------------------------------------------------------
 # Reproducibility & simulation
 # ---------------------------------------------------------------------------

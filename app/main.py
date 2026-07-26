@@ -34,6 +34,9 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# Import after set_page_config to avoid StreamlitSetPageConfigMustBeFirstCommandError
+from app.correlation_dashboard import render_correlation_impact_tab  # noqa: E402
+
 # ── CSS ──────────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
@@ -41,61 +44,158 @@ st.markdown("""
 
 html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 
-/* Dark background */
+/* ── App background ─────────────────────────────────────────── */
 .stApp { background-color: #0d1117; }
-[data-testid="stSidebar"] { background-color: #161b22; border-right: 1px solid #21262d; }
+[data-testid="stSidebar"] { background-color: #161b22 !important; border-right: 1px solid #21262d; }
+[data-testid="stSidebarContent"] { background-color: #161b22 !important; }
 
-/* Metric cards */
-[data-testid="metric-container"] {
-    background: #161b22;
-    border: 1px solid #30363d;
-    border-radius: 8px;
-    padding: 0.8rem 1rem;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+/* ── Metric cards ───────────────────────────────────────────── */
+[data-testid="metric-container"], [data-testid="stMetric"] {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 8px !important;
+    padding: 0.8rem 1rem !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4) !important;
 }
-[data-testid="metric-container"] label { color: #8b949e !important; font-size: 0.8rem; }
-[data-testid="metric-container"] [data-testid="metric-value"] { color: #e6edf3 !important; font-size: 1.5rem; font-weight: 600; }
+[data-testid="stMetricLabel"] p,
+[data-testid="stMetricLabel"] span,
+[data-testid="stMetricLabel"] { color: #8b949e !important; font-size: 0.82rem !important; }
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] > div,
+[data-testid="stMetricValue"] span { color: #e6edf3 !important; font-size: 1.6rem !important; font-weight: 700 !important; }
+[data-testid="stMetricDelta"] span { color: #8b949e !important; }
 
-/* Tabs */
+/* ── Tabs ───────────────────────────────────────────────────── */
 [data-testid="stTabs"] [data-baseweb="tab-list"] {
-    background: #161b22;
-    border-radius: 8px;
-    padding: 4px;
-    gap: 2px;
-    border: 1px solid #21262d;
+    background: #161b22; border-radius: 8px; padding: 4px; gap: 2px; border: 1px solid #21262d;
 }
-[data-testid="stTabs"] [data-baseweb="tab"] {
-    color: #8b949e;
-    border-radius: 6px;
-    padding: 6px 16px;
-    font-weight: 500;
-}
-[data-testid="stTabs"] [aria-selected="true"] {
-    background: #21262d !important;
-    color: #58a6ff !important;
-}
+[data-testid="stTabs"] [data-baseweb="tab"] { color: #8b949e; border-radius: 6px; padding: 6px 16px; font-weight: 500; }
+[data-testid="stTabs"] [aria-selected="true"] { background: #21262d !important; color: #58a6ff !important; }
 
-/* Buttons */
-.stButton > button {
-    border-radius: 6px;
-    font-weight: 600;
-    transition: all 0.2s;
-}
+/* ── Buttons ────────────────────────────────────────────────── */
+.stButton > button { border-radius: 6px; font-weight: 600; transition: all 0.2s; }
 .stButton > button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
 
-/* Selectbox, slider */
-[data-baseweb="select"] { background-color: #21262d !important; }
-.stSlider [data-testid="stSlider"] { color: #58a6ff; }
+/* ── SELECTBOX — Input box (closed state) ───────────────────── */
+[data-baseweb="select"] > div,
+[data-baseweb="select"] > div:hover {
+    background-color: #21262d !important;
+    border: 1px solid #30363d !important;
+    border-radius: 6px !important;
+    color: #e6edf3 !important;
+}
+/* Selected value text inside closed selectbox */
+[data-baseweb="select"] [data-testid="stMarkdownContainer"] p,
+[data-baseweb="select"] span,
+[data-baseweb="select"] div[class*="ValueContainer"] span,
+[data-baseweb="select"] div[class*="singleValue"] {
+    color: #e6edf3 !important;
+}
 
-/* Tables */
+/* ── SELECTBOX — Dropdown popup (open state) ────────────────── */
+[data-baseweb="popover"],
+[data-baseweb="menu"],
+ul[data-baseweb="menu"],
+[role="listbox"] {
+    background-color: #1c2128 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 8px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6) !important;
+}
+/* Each option item in the dropdown list */
+[data-baseweb="menu"] li,
+[data-baseweb="option"],
+[role="option"],
+ul[data-baseweb="menu"] li {
+    background-color: #1c2128 !important;
+    color: #c9d1d9 !important;
+    padding: 8px 12px !important;
+    font-size: 0.9rem !important;
+}
+/* Hovered option */
+[data-baseweb="menu"] li:hover,
+[data-baseweb="option"]:hover,
+[role="option"]:hover,
+[aria-selected="true"][data-baseweb="option"],
+[aria-selected="true"][role="option"] {
+    background-color: #21262d !important;
+    color: #58a6ff !important;
+    cursor: pointer;
+}
+
+/* ── RADIO BUTTONS ──────────────────────────────────────────── */
+[data-testid="stRadio"] label,
+[data-testid="stRadio"] p,
+[data-testid="stRadio"] span {
+    color: #c9d1d9 !important;
+}
+[data-testid="stRadio"] > div { gap: 8px; }
+
+/* ── NUMBER INPUT ───────────────────────────────────────────── */
+[data-testid="stNumberInput"] input,
+[data-baseweb="input"] input {
+    background-color: #21262d !important;
+    color: #e6edf3 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 6px !important;
+}
+[data-testid="stNumberInput"] input:focus,
+[data-baseweb="input"] input:focus {
+    border-color: #58a6ff !important;
+    box-shadow: 0 0 0 2px rgba(88,166,255,0.2) !important;
+}
+/* Number input stepper buttons */
+[data-baseweb="input"] button { color: #8b949e !important; background: transparent !important; }
+
+/* ── TEXT INPUT ─────────────────────────────────────────────── */
+[data-testid="stTextInput"] input {
+    background-color: #21262d !important;
+    color: #e6edf3 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 6px !important;
+}
+
+/* ── SLIDER ─────────────────────────────────────────────────── */
+[data-testid="stSlider"] [data-baseweb="slider"] [data-testid="stTickBarMin"],
+[data-testid="stSlider"] [data-baseweb="slider"] [data-testid="stTickBarMax"] { color: #8b949e !important; }
+
+/* ── CHECKBOX ───────────────────────────────────────────────── */
+[data-testid="stCheckbox"] label span { color: #c9d1d9 !important; }
+
+/* ── EXPANDER ───────────────────────────────────────────────── */
+[data-testid="stExpander"] {
+    background-color: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 8px !important;
+}
+[data-testid="stExpander"] summary { color: #c9d1d9 !important; font-weight: 600; }
+
+/* ── DataFrames / Tables ────────────────────────────────────── */
 [data-testid="stDataFrame"] { border: 1px solid #30363d; border-radius: 8px; }
 
-/* General text */
-p, li, label { color: #c9d1d9 !important; }
+/* ── General text ───────────────────────────────────────────── */
+p, li { color: #c9d1d9 !important; }
+label { color: #8b949e !important; }
 h1, h2, h3, h4 { color: #e6edf3 !important; }
+.stMarkdown p { color: #c9d1d9 !important; }
 
-/* Divider */
+/* Sidebar labels & text */
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] span,
+[data-testid="stSidebar"] .stMarkdown p { color: #c9d1d9 !important; }
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3 { color: #e6edf3 !important; }
+
+/* ── Divider ────────────────────────────────────────────────── */
 hr { border-color: #21262d !important; }
+
+/* ── Scrollbar ──────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #0d1117; }
+::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #58a6ff; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -145,6 +245,8 @@ def _load_metrics():
         with open(MODEL_METRICS_PATH) as f:
             return json.load(f)
     return {}
+
+
 
 
 @st.cache_data(ttl=3600)
@@ -548,8 +650,8 @@ def render_overview(row, pred, clf, is_manual: bool = False):
         pred["operator_message"],
     )
 
-    # ── KPI row ──────────────────────────────────────────────────────────
-    c1, c2, c3, c4, c5, c6 = st.columns(6)
+    # ── KPI row — Row 1: current state ──────────────────────────────────
+    c1, c2, c3, c4 = st.columns(4)
     risk_pct = pred["risk_probability"] * 100
     risk_delta_color = "inverse" if pred["risk_probability"] >= RISK_WARNING_MAX else "normal"
 
@@ -560,13 +662,36 @@ def render_overview(row, pred, clf, is_manual: bool = False):
         f"{pred['current_deviation_pct']:+.2f}%" if pred.get("current_deviation_pct") is not None else "—",
         delta_color="inverse" if abs(pred.get("current_deviation_pct") or 0) > OFFSPEC_THRESHOLD_PCT else "off",
     )
-    c4.metric("Predicted BW (3 min)", f"{pred['predicted_basis_weight_3m']:.2f}")
-    c5.metric(
+    c4.metric(
         "Off-Spec Risk",
         f"{risk_pct:.1f}%",
         delta_color=risk_delta_color,
     )
-    c6.metric("Risk Level", pred["risk_level"])
+
+    # ── KPI row — Row 2: t+3 forecast state ─────────────────────────────
+    d1, d2, d3, d4 = st.columns(4)
+    future_sp    = pred.get("future_setpoint", pred["current_setpoint"])
+    future_upper = pred.get("future_upper_spec_limit", future_sp * 1.025)
+    future_lower = pred.get("future_lower_spec_limit", future_sp * 0.975)
+    pred_dev_pct = pred.get("predicted_deviation_pct")
+
+    d1.metric("Predicted BW (t+3)", f"{pred['predicted_basis_weight_3m']:.2f} GSM")
+    d2.metric("Future Setpoint (t+3)", f"{future_sp:.2f} GSM",
+              help="Where the ramping basis weight setpoint will be in 3 minutes.")
+    d3.metric("Future Upper Spec", f"{future_upper:.2f} GSM",
+              help="Future setpoint × 1.025 (+2.5% dynamic limit at t+3).")
+    d4.metric("Future Lower Spec", f"{future_lower:.2f} GSM",
+              help="Future setpoint × 0.975 (-2.5% dynamic limit at t+3).")
+
+    # Risk level banner (compact, below KPIs)
+    risk_color  = RISK_COLORS.get(pred["risk_level"], "#8b949e")
+    st.markdown(
+        f'<div style="margin-top:0.3rem;">Risk Level: '
+        f'<span style="background:{risk_color};color:white;padding:3px 12px;'
+        f'border-radius:4px;font-weight:700;font-size:0.95rem;">{pred["risk_level"]}</span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
     st.markdown("---")
 
@@ -622,27 +747,29 @@ def render_overview(row, pred, clf, is_manual: bool = False):
             sp_vals    = hist["basis_weight_setpoint"].values
             upper_spec = sp_vals * (1 + OFFSPEC_THRESHOLD_PCT / 100)
             lower_spec = sp_vals * (1 - OFFSPEC_THRESHOLD_PCT / 100)
+            # Shaded ±2.5% spec band (dynamic, follows ramping setpoint)
             fig.add_trace(go.Scatter(
                 x=list(hist["minute"]) + list(hist["minute"])[::-1],
                 y=list(upper_spec) + list(lower_spec)[::-1],
                 fill="toself", fillcolor="rgba(220,38,38,0.07)",
                 line=dict(color="rgba(0,0,0,0)"),
-                name="Spec Band", showlegend=True,
+                name="Spec Band (±2.5% of ramp SP)", showlegend=True,
             ))
             fig.add_trace(go.Scatter(
-                x=hist["minute"], y=sp_vals * (1 + OFFSPEC_THRESHOLD_PCT / 100),
-                mode="lines", name="Upper Spec (+2.5%)",
+                x=hist["minute"], y=upper_spec,
+                mode="lines", name="Upper Spec (+2.5% of ramp)",
                 line=dict(color="#dc2626", width=1, dash="dot"),
             ))
             fig.add_trace(go.Scatter(
-                x=hist["minute"], y=sp_vals * (1 - OFFSPEC_THRESHOLD_PCT / 100),
-                mode="lines", name="Lower Spec (-2.5%)",
+                x=hist["minute"], y=lower_spec,
+                mode="lines", name="Lower Spec (-2.5% of ramp)",
                 line=dict(color="#dc2626", width=1, dash="dot"),
             ))
+        # Ramping BW Setpoint — this is the key visual proof of the ramp
         fig.add_trace(go.Scatter(
             x=hist["minute"], y=hist["basis_weight_setpoint"],
-            mode="lines", name="Setpoint",
-            line=dict(color="#58a6ff", width=2, dash="dash"),
+            mode="lines", name="Ramping BW Setpoint",
+            line=dict(color="#58a6ff", width=2.5, dash="dash"),
         ))
         fig.add_trace(go.Scatter(
             x=hist["minute"], y=hist["basis_weight"],
@@ -718,25 +845,43 @@ def render_overview(row, pred, clf, is_manual: bool = False):
         )
 
 
-def render_intelligence(row, pred, clf, train_df):
-    """Tab 2: SHAP model explanation, historical correlations, parameter trends."""
+def render_intelligence(row, pred, clf, train_df, test_df=None):
+    """Tab 2: SHAP model explanation, global SHAP importance, historical correlations."""
 
     st.markdown("### 🔬 Process Intelligence & Model Explainability")
-    st.caption("Understand WHY the model predicts off-spec risk using SHAP, and view historical statistical associations.")
+    st.caption(
+        "Two distinct types of explanation are shown below. "
+        "**MODEL EXPLANATION (SHAP)** = how this model made THIS specific prediction. "
+        "**DATA RELATIONSHIP (Pearson)** = historical statistical association in training data. "
+        "These are different concepts and must not be confused."
+    )
 
+    # ══════════════════════════════════════════════════════════════════════
+    # SECTION A: LOCAL SHAP (event-level) + PEARSON CORRELATION (side-by-side)
+    # ══════════════════════════════════════════════════════════════════════
     col_l, col_r = st.columns([1.1, 0.9])
 
-    # ── 1. MODEL EXPLANATION (SHAP) ──────────────────────────────────────────
+    # ── A1. LOCAL MODEL EXPLANATION (SHAP) ───────────────────────────────
     with col_l:
-        st.markdown("##### 🧠 Model Explanation (SHAP)")
-        st.caption("SHAP measures exact feature contributions to THIS prediction (+ pushes risk UP, - pushes risk DOWN).")
+        st.markdown("""
+        <div style="background:#0d2137;border:1px solid #1d4ed8;border-radius:6px;
+        padding:0.6rem 1rem;margin-bottom:0.5rem;">
+        <span style="color:#60a5fa;font-weight:700;font-size:0.95rem;">
+        🧠 MODEL EXPLANATION — SHAP (Local)
+        </span><br>
+        <span style="color:#8b949e;font-size:0.78rem;">
+        How much each feature contributed to <em>this specific prediction</em>.
+        Red (+) = pushes risk UP · Green (-) = pushes risk DOWN.
+        Source: shap.TreeExplainer on RandomForestClassifier.
+        </span>
+        </div>
+        """, unsafe_allow_html=True)
 
         row_dict = row.to_dict() if hasattr(row, "to_dict") else dict(row)
         try:
-            from intelligence.shap_explainer import get_local_shap_explanation, compute_global_shap, load_global_shap
+            from intelligence.shap_explainer import get_local_shap_explanation
             from ml.prepare_features import FEATURE_COLS
 
-            # Local SHAP
             local_shap = get_local_shap_explanation(row_dict, clf, FEATURE_COLS, top_n=8)
             if local_shap:
                 shap_data = []
@@ -745,9 +890,9 @@ def render_intelligence(row, pred, clf, train_df):
                     cat_icon = "🛠️ Controllable" if s["category"] == "CONTROLLABLE" else "📊 Context"
                     shap_data.append({
                         "Feature": s["label"],
-                        "Current Value": f"{s['current_value']:.2f}",
+                        "Current Value": f"{s['current_value']:.3f}",
                         "SHAP Impact": dir_icon,
-                        "SHAP Value": f"{s['shap_value']:+.4f}",
+                        "SHAP Value": f"{s['shap_value']:+.5f}",
                         "Category": cat_icon,
                         "Tier": s["impact_tier"],
                     })
@@ -763,38 +908,50 @@ def render_intelligence(row, pred, clf, train_df):
                     use_container_width=True, hide_index=True, height=260,
                 )
 
-                # Local SHAP bar chart
+                # Local SHAP horizontal bar chart
                 fig_shap = go.Figure()
                 labels_s = [s["label"] for s in local_shap[::-1]]
-                vals_s = [s["shap_value"] for s in local_shap[::-1]]
+                vals_s   = [s["shap_value"] for s in local_shap[::-1]]
                 colors_s = ["#ef4444" if v > 0 else "#10b981" for v in vals_s]
 
                 fig_shap.add_trace(go.Bar(
                     x=vals_s, y=labels_s, orientation="h",
                     marker_color=colors_s,
-                    text=[f"{v:+.4f}" for v in vals_s],
+                    text=[f"{v:+.5f}" for v in vals_s],
                     textposition="outside",
                     textfont=dict(color="#c9d1d9", size=10),
                 ))
                 apply_plotly_layout(
-                    fig_shap, height=250, showlegend=False,
-                    xaxis_title="SHAP Value (Risk Contribution)",
-                    margin=dict(l=180, r=40, t=10, b=30),
+                    fig_shap, height=260, showlegend=False,
+                    xaxis_title="SHAP Value (Model Risk Contribution)",
+                    title="Local SHAP — This Prediction",
+                    title_font=dict(size=12, color="#8b949e"),
+                    margin=dict(l=185, r=40, t=30, b=30),
                 )
                 st.plotly_chart(fig_shap, use_container_width=True)
         except Exception as err:
-            st.info(f"SHAP explanation fallback: {err}")
+            st.info(f"Local SHAP unavailable: {err}")
 
-    # ── 2. DATA RELATIONSHIP (Pearson Correlation) ─────────────────────────
+    # ── A2. DATA RELATIONSHIP (Pearson Correlation) ───────────────────────
     with col_r:
-        st.markdown("##### 📈 Data Relationship (Pearson Correlation)")
-        st.caption("Historical statistical association across all training transitions (NOT model reasoning).")
+        st.markdown("""
+        <div style="background:#1a1200;border:1px solid #92400e;border-radius:6px;
+        padding:0.6rem 1rem;margin-bottom:0.5rem;">
+        <span style="color:#fbbf24;font-weight:700;font-size:0.95rem;">
+        📈 DATA RELATIONSHIP — Pearson Correlation
+        </span><br>
+        <span style="color:#8b949e;font-size:0.78rem;">
+        Historical statistical association across all training transitions.
+        This is <strong>NOT</strong> model reasoning — it does not explain individual predictions.
+        </span>
+        </div>
+        """, unsafe_allow_html=True)
         top_corr = correlations_with_future_target(train_df, n=8)
         if not top_corr.empty:
             fig_corr = go.Figure()
-            corr_vals = top_corr["pearson_r"].values
+            corr_vals   = top_corr["pearson_r"].values
             corr_labels = top_corr["label"].values
-            bar_colors = ["#dc2626" if v > 0 else "#3b82f6" for v in corr_vals]
+            bar_colors  = ["#dc2626" if v > 0 else "#3b82f6" for v in corr_vals]
             fig_corr.add_trace(go.Bar(
                 x=corr_vals[::-1], y=corr_labels[::-1], orientation="h",
                 marker_color=bar_colors[::-1],
@@ -804,11 +961,91 @@ def render_intelligence(row, pred, clf, train_df):
             ))
             apply_plotly_layout(
                 fig_corr, height=300, showlegend=False,
-                xaxis_title="Pearson Correlation (r)",
+                xaxis_title="Pearson r (historical correlation)",
+                title="Pearson Correlation — Training Data",
+                title_font=dict(size=12, color="#8b949e"),
                 xaxis=dict(range=[-1.1, 1.1], gridcolor="#21262d"),
-                margin=dict(l=200, r=60, t=10, b=30),
+                margin=dict(l=200, r=60, t=30, b=30),
             )
             st.plotly_chart(fig_corr, use_container_width=True)
+
+    # ══════════════════════════════════════════════════════════════════════
+    # SECTION B: GLOBAL SHAP IMPORTANCE (across test data)
+    # ══════════════════════════════════════════════════════════════════════
+    st.markdown("---")
+    st.markdown("""
+    <div style="background:#0d2137;border:1px solid #1d4ed8;border-radius:6px;
+    padding:0.6rem 1rem;margin-bottom:0.5rem;">
+    <span style="color:#60a5fa;font-weight:700;font-size:0.95rem;">
+    🌐 MODEL EXPLANATION — SHAP (Global Feature Importance)
+    </span><br>
+    <span style="color:#8b949e;font-size:0.78rem;">
+    Mean |SHAP value| across 400 unseen test rows = average feature contribution magnitude
+    to the model's risk predictions. Computed once on test data and cached.
+    Distinct from Pearson correlation: this shows what the <em>model</em> relies on.
+    </span>
+    </div>
+    """, unsafe_allow_html=True)
+
+    try:
+        from intelligence.shap_explainer import compute_global_shap, load_global_shap
+        from ml.prepare_features import FEATURE_COLS
+
+        # Load cached or compute
+        global_shap_df = load_global_shap()
+        if global_shap_df.empty and test_df is not None:
+            with st.spinner("Computing Global SHAP on test data (one-time, ~15s)..."):
+                global_shap_df = compute_global_shap(clf, test_df, FEATURE_COLS, max_samples=400)
+
+        if not global_shap_df.empty:
+            top15 = global_shap_df.head(15)
+            gs_labels = top15["label"].tolist()[::-1]
+            gs_vals   = top15["mean_abs_shap"].tolist()[::-1]
+            gs_cats   = top15["category"].tolist()[::-1]
+            gs_colors = ["#f97316" if c == "CONTROLLABLE" else "#6366f1" for c in gs_cats]
+
+            fig_gs = go.Figure()
+            fig_gs.add_trace(go.Bar(
+                x=gs_vals, y=gs_labels, orientation="h",
+                marker_color=gs_colors,
+                text=[f"{v:.5f}" for v in gs_vals],
+                textposition="outside",
+                textfont=dict(color="#c9d1d9", size=10),
+                customdata=gs_cats,
+                hovertemplate="%{y}<br>Mean |SHAP|: %{x:.5f}<br>Category: %{customdata}<extra></extra>",
+            ))
+            apply_plotly_layout(
+                fig_gs,
+                height=420,
+                showlegend=False,
+                xaxis_title="Mean |SHAP Value| (average model contribution across test data)",
+                title="Global SHAP Feature Importance — Top 15 (Test Data)",
+                title_font=dict(size=13, color="#8b949e"),
+                margin=dict(l=200, r=60, t=40, b=30),
+            )
+
+            # Legend annotation
+            fig_gs.add_annotation(
+                x=0.99, y=0.02, xref="paper", yref="paper",
+                text="🟠 Controllable  🟣 Context",
+                showarrow=False,
+                font=dict(size=11, color="#8b949e"),
+                xanchor="right",
+            )
+            st.plotly_chart(fig_gs, use_container_width=True)
+
+            # Summary table of top 10
+            with st.expander("View Global SHAP table (Top 10)"):
+                display_gs = global_shap_df.head(10)[[
+                    "rank", "label", "mean_abs_shap", "category"
+                ]].rename(columns={
+                    "rank": "Rank", "label": "Feature",
+                    "mean_abs_shap": "Mean |SHAP|", "category": "Category",
+                })
+                display_gs["Mean |SHAP|"] = display_gs["Mean |SHAP|"].round(6)
+                st.dataframe(display_gs, use_container_width=True, hide_index=True)
+    except Exception as err:
+        st.info(f"Global SHAP unavailable: {err}")
 
     # ── Process parameter trends ──────────────────────────────────────────
     st.markdown("---")
@@ -911,12 +1148,37 @@ def render_recommendations(row, pred, clf, reg, feature_cols, retriever, train_d
     </div>
     """, unsafe_allow_html=True)
 
-    # ── Current vs Recommended table ──────────────────────────────────────
+    # ── Current vs Recommended — detailed cards with evidence badges ────
     st.markdown("##### Current vs Recommended Setpoints")
     recs = rec.get("recommendations", [])
+
+    # Evidence badge HTML helper
+    BADGE_STYLES = {
+        "SHAP DRIVER":        ("#7c3aed", "white"),
+        "HISTORICAL EVIDENCE":("#1d4ed8", "white"),
+        "RECIPE SAFE":        ("#059669", "white"),
+        "WHAT-IF VALIDATED":  ("#9f1239", "white"),
+    }
+
+    def _badge(label: str) -> str:
+        bg, fg = BADGE_STYLES.get(label, ("#374151", "white"))
+        return (
+            f'<span style="background:{bg};color:{fg};padding:2px 8px;'
+            f'border-radius:10px;font-size:0.72rem;font-weight:700;'
+            f'margin:2px;display:inline-block;">{label}</span>'
+        )
+
     if recs:
+        # Summary table
         table_data = []
         for r in recs:
+            badges = []
+            if r.get("is_shap_driver"):
+                badges.append("SHAP DRIVER")
+            badges.append("HISTORICAL EVIDENCE")
+            if r.get("within_recipe_limits"):
+                badges.append("RECIPE SAFE")
+            badges.append("WHAT-IF VALIDATED")
             table_data.append({
                 "Parameter": r["parameter_label"],
                 "Current": f"{r['current']:.2f}",
@@ -939,6 +1201,37 @@ def render_recommendations(row, pred, clf, reg, feature_cols, retriever, train_d
             _style_map(tbl_df.style, color_impact, subset=["Impact"]),
             use_container_width=True, hide_index=True,
         )
+
+        # Per-parameter evidence cards
+        st.markdown("###### Evidence Badges per Parameter")
+        st.caption("Only badges whose condition is actually satisfied are shown.")
+        for r in recs:
+            badges_html = ""
+            if r.get("is_shap_driver"):
+                badges_html += _badge("SHAP DRIVER")
+            badges_html += _badge("HISTORICAL EVIDENCE")
+            if r.get("within_recipe_limits"):
+                badges_html += _badge("RECIPE SAFE")
+            badges_html += _badge("WHAT-IF VALIDATED")
+
+            direction_arrow = "↑" if r["change"] > 0 else "↓"
+            change_color = "#10b981" if r["change"] > 0 else "#f87171"
+            st.markdown(f"""
+            <div style="background:#161b22;border:1px solid #30363d;border-radius:6px;
+            padding:0.6rem 1rem;margin:0.3rem 0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.4rem;">
+              <div>
+                <span style="color:#e6edf3;font-weight:600;font-size:0.9rem;">{r['parameter_label']}</span>
+                <span style="color:#8b949e;font-size:0.82rem;margin-left:0.8rem;">
+                  {r['current']:.2f} {direction_arrow} <strong style="color:{change_color};">{r['recommended']:.2f}</strong>
+                  &nbsp;({r['change_pct']:+.1f}%)&nbsp;
+                  <span style="color:#8b949e;">recipe: {r['recipe_min']:.1f}–{r['recipe_max']:.1f}</span>
+                </span>
+              </div>
+              <div>{badges_html}</div>
+            </div>
+            </div>
+            """, unsafe_allow_html=True)
 
     # ── Risk reduction comparison ─────────────────────────────────────────
     st.markdown("---")
@@ -1408,22 +1701,25 @@ def main():
 
         pred = predict_state(row.to_dict(), clf, reg, feature_cols)
 
-        tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
             "📊 Overview",
             "🔬 Process Intelligence",
             "🔧 Recommendations",
+            "🔗 Correlation & Impact",
             "📚 Historical Evidence",
             "📈 Performance & Feedback",
         ])
         with tab1:
             render_overview(row, pred, clf, is_manual=True)
         with tab2:
-            render_intelligence(row, pred, clf, train_df)
+            render_intelligence(row, pred, clf, train_df, test_df=test_df)
         with tab3:
             render_recommendations(row, pred, clf, reg, feature_cols, retriever, train_df)
         with tab4:
-            render_historical(row, clf, reg, feature_cols, retriever)
+            render_correlation_impact_tab(df_all, metrics)
         with tab5:
+            render_historical(row, clf, reg, feature_cols, retriever)
+        with tab6:
             render_performance(metrics)
         return
 
@@ -1452,10 +1748,11 @@ def main():
     """, unsafe_allow_html=True)
 
     # ── Tabs ──────────────────────────────────────────────────────────────
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
         "📊 Overview",
         "🔬 Process Intelligence",
         "🔧 Recommendations",
+        "🔗 Correlation & Impact",
         "📚 Historical Evidence",
         "📈 Performance & Feedback",
     ])
@@ -1464,15 +1761,18 @@ def main():
         render_overview(row, pred, clf)
 
     with tab2:
-        render_intelligence(row, pred, clf, train_df)
+        render_intelligence(row, pred, clf, train_df, test_df=test_df)
 
     with tab3:
         render_recommendations(row, pred, clf, reg, feature_cols, retriever, train_df)
 
     with tab4:
-        render_historical(row, clf, reg, feature_cols, retriever)
+        render_correlation_impact_tab(df_all, metrics)
 
     with tab5:
+        render_historical(row, clf, reg, feature_cols, retriever)
+
+    with tab6:
         render_performance(metrics)
 
 

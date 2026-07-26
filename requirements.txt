@@ -10,6 +10,9 @@ python-dotenv>=1.0.0
 scipy>=1.10.0
 shap>=0.44.0
 
+# Phase 3 -- Hybrid ensemble upgrade
+xgboost>=2.0.0
+
 # Included for future phases (not used in Phase 1)
 streamlit>=1.28.0
 fastapi>=0.104.0

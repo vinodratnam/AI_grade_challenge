@@ -2,7 +2,15 @@
 SHAP-based model explainability module -- PaperGrade AI.
 
 Provides model-specific explanations using SHAP (SHapley Additive exPlanations)
-for the RandomForestClassifier model.
+for tree-based classifiers.
+
+Phase 3 update (Hybrid Ensemble):
+  - build_shap_explainer() now accepts either a plain sklearn model OR an
+    EnsembleClassifierWrapper.  When an ensemble wrapper is passed, SHAP is
+    computed on the PRIMARY model (model1) inside the ensemble.
+  - All outputs are clearly labelled: SHAP explains the primary ensemble model;
+    the FINAL prediction probability comes from the ensemble-weighted combination.
+  - No other callers need to change — shap_explainer accepts clf directly.
 
 Distinguishes between:
   1. Global SHAP: Mean |SHAP value| calculated across unseen test data.
@@ -10,10 +18,16 @@ Distinguishes between:
   3. Actionable (Controllable) vs Context (Quality/Process) features.
 
 Design:
-  - Uses shap.TreeExplainer on RandomForestClassifier.
+  - Uses shap.TreeExplainer on the primary tree-based model.
   - Class 1 (future_offspec = 1) SHAP values are extracted.
   - SHAP value > 0 means the feature pushes prediction toward HIGH RISK.
   - SHAP value < 0 means the feature pushes prediction toward SAFE.
+
+IMPORTANT: SHAP explains the PRIMARY MODEL's prediction contribution.
+  It is DISTINCT from Pearson correlation (historical statistical association).
+  Final predictions are ensemble-weighted; SHAP shows the primary model only.
+  Both SHAP and correlation may appear in the dashboard but must be labelled
+  separately.
 """
 
 from __future__ import annotations
@@ -54,6 +68,78 @@ def get_feature_category(feat: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# SHAP explainer factory
+# ---------------------------------------------------------------------------
+
+def _extract_primary_model(clf):
+    """
+    Extract the underlying sklearn/xgb model for SHAP computation.
+
+    If clf is an EnsembleClassifierWrapper (Phase 3), returns clf.model1
+    (the primary model).  Otherwise, returns clf unchanged.
+
+    This ensures backward compatibility: callers that pass a plain
+    RandomForestClassifier still work without modification.
+    """
+    if hasattr(clf, "get_primary_model"):
+        return clf.get_primary_model()
+    return clf
+
+
+def build_shap_explainer(clf) -> shap.TreeExplainer:
+    """
+    Build a shap.TreeExplainer for the given tree-based classifier.
+
+    Phase 3: if clf is an EnsembleClassifierWrapper, SHAP is computed on
+    the PRIMARY model (model1).  The caller should make clear that:
+      - SHAP explains the primary ensemble model.
+      - Final predictions come from the weighted ensemble.
+
+    Prefers check_additivity=False to avoid slowdown on large forests.
+    Compatible with shap >= 0.40 (handles both old list-based and new
+    Explanation-object SHAP APIs).
+
+    Args:
+        clf : fitted classifier OR EnsembleClassifierWrapper
+
+    Returns:
+        shap.TreeExplainer instance (built on primary model)
+    """
+    primary = _extract_primary_model(clf)
+    return shap.TreeExplainer(primary)
+
+
+def _extract_class1_shap(shap_vals, n_samples: int, n_features: int) -> np.ndarray:
+    """
+    Robustly extract class-1 (risk=1) SHAP values regardless of shap version.
+
+    shap >= 0.41 may return an Explanation object; older versions return a list
+    of arrays or a 3-D array. This function normalises all cases.
+
+    Returns:
+        np.ndarray of shape (n_samples, n_features)
+    """
+    # Modern shap: Explanation object (has .values attribute)
+    if hasattr(shap_vals, "values"):
+        vals = shap_vals.values
+        # Binary classifier: vals is (n_samples, n_features, 2) or (n_samples, n_features)
+        if vals.ndim == 3:
+            return vals[:, :, 1]
+        return vals
+
+    # Legacy list: [class_0_array, class_1_array]
+    if isinstance(shap_vals, list):
+        return np.array(shap_vals[1])
+
+    # 3-D numpy array
+    if isinstance(shap_vals, np.ndarray) and shap_vals.ndim == 3:
+        return shap_vals[:, :, 1]
+
+    # 2-D numpy array (single output or already class-1 slice)
+    return np.array(shap_vals)
+
+
+# ---------------------------------------------------------------------------
 # Global SHAP calculation
 # ---------------------------------------------------------------------------
 
@@ -65,24 +151,30 @@ def compute_global_shap(
 ) -> pd.DataFrame:
     """
     Compute mean |SHAP value| on a subset of unseen test data.
-    Returns DataFrame sorted by mean_abs_shap descending.
+
+    Global SHAP = mean(|SHAP|) across test rows. This represents the average
+    feature contribution magnitude to the model's output (NOT Pearson correlation).
+
+    Args:
+        clf          : fitted RandomForestClassifier
+        test_df      : unseen test DataFrame (never seen during training)
+        feature_cols : ordered list of feature column names
+        max_samples  : cap to keep computation fast
+
+    Returns:
+        DataFrame sorted by mean_abs_shap descending, with columns:
+          feature, label, mean_abs_shap, category, rank
     """
-    explainer = shap.TreeExplainer(clf)
+    explainer = build_shap_explainer(clf)
     sample_df = test_df[feature_cols].dropna()
     if len(sample_df) > max_samples:
         sample_df = sample_df.sample(max_samples, random_state=42)
 
     X_sample = sample_df.values
-    shap_vals = explainer.shap_values(X_sample)
+    n_samples, n_features = X_sample.shape
 
-    # For binary classifier, shap_vals is array of shape (n_samples, n_features, 2) or list of 2 arrays
-    if isinstance(shap_vals, list):
-        # List of [class_0_shap, class_1_shap]
-        vals_class1 = shap_vals[1]
-    elif len(shap_vals.shape) == 3:
-        vals_class1 = shap_vals[:, :, 1]
-    else:
-        vals_class1 = shap_vals
+    shap_vals = explainer.shap_values(X_sample)
+    vals_class1 = _extract_class1_shap(shap_vals, n_samples, n_features)
 
     mean_abs = np.mean(np.abs(vals_class1), axis=0)
 
@@ -131,6 +223,10 @@ def get_local_shap_explanation(
     """
     Compute local SHAP feature contributions for a single process state.
 
+    LOCAL SHAP: How much each feature pushed THIS specific prediction toward
+    HIGH RISK (positive) or SAFE (negative). This is model-specific and
+    should NOT be described as correlation.
+
     Returns a list of dicts ordered by |SHAP value| descending, with:
       - feature: raw name
       - label: human-readable name
@@ -147,18 +243,18 @@ def get_local_shap_explanation(
         row_dict = dict(feature_row)
 
     X = np.array([[row_dict[c] for c in feature_cols]])
-    explainer = shap.TreeExplainer(clf)
+    explainer = build_shap_explainer(clf)
     shap_vals = explainer.shap_values(X)
+    vals_class1 = _extract_class1_shap(shap_vals, 1, len(feature_cols))
 
-    if isinstance(shap_vals, list):
-        vals_class1 = shap_vals[1][0]
-    elif len(shap_vals.shape) == 3:
-        vals_class1 = shap_vals[0, :, 1]
+    # vals_class1 is (1, n_features)
+    if vals_class1.ndim == 2:
+        class1_row = vals_class1[0]
     else:
-        vals_class1 = shap_vals[0]
+        class1_row = vals_class1
 
     entries = []
-    for col, s_val in zip(feature_cols, vals_class1):
+    for col, s_val in zip(feature_cols, class1_row):
         s_float = float(s_val)
         entries.append({
             "feature": col,

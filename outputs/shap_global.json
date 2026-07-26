@@ -1,0 +1,282 @@
+[
+  {
+    "feature": "absolute_bw_error",
+    "label": "Absolute BW Error (GSM)",
+    "mean_abs_shap": 0.17357652876536456,
+    "category": "CONTEXT",
+    "rank": 1
+  },
+  {
+    "feature": "bw_error_pct",
+    "label": "Basis Weight Error %",
+    "mean_abs_shap": 0.09536780534898048,
+    "category": "CONTEXT",
+    "rank": 2
+  },
+  {
+    "feature": "bw_error",
+    "label": "Basis Weight Error (GSM)",
+    "mean_abs_shap": 0.08983776008728414,
+    "category": "CONTEXT",
+    "rank": 3
+  },
+  {
+    "feature": "setpoint_change_3min",
+    "label": "Setpoint Change (3 min)",
+    "mean_abs_shap": 0.02643984882512055,
+    "category": "CONTEXT",
+    "rank": 4
+  },
+  {
+    "feature": "setpoint_change_1min",
+    "label": "Setpoint Change (1 min)",
+    "mean_abs_shap": 0.023127518275320554,
+    "category": "CONTEXT",
+    "rank": 5
+  },
+  {
+    "feature": "basis_weight_trend_3m",
+    "label": "Basis Weight Trend (3 min)",
+    "mean_abs_shap": 0.01559101238662965,
+    "category": "CONTEXT",
+    "rank": 6
+  },
+  {
+    "feature": "basis_weight_trend_1m",
+    "label": "Basis Weight Trend (1 min)",
+    "mean_abs_shap": 0.012009146343726764,
+    "category": "CONTEXT",
+    "rank": 7
+  },
+  {
+    "feature": "basis_weight_delta_1m",
+    "label": "Basis Weight Change (1 min)",
+    "mean_abs_shap": 0.011207377598482962,
+    "category": "CONTEXT",
+    "rank": 8
+  },
+  {
+    "feature": "stock_flow_error_pct",
+    "label": "Stock Flow Deviation %",
+    "mean_abs_shap": 0.00866243523265144,
+    "category": "CONTROLLABLE",
+    "rank": 9
+  },
+  {
+    "feature": "stock_flow_range_pos",
+    "label": "Stock Flow Limit Position",
+    "mean_abs_shap": 0.008638406670151567,
+    "category": "CONTROLLABLE",
+    "rank": 10
+  },
+  {
+    "feature": "minute",
+    "label": "Transition Minute",
+    "mean_abs_shap": 0.007958397188359927,
+    "category": "CONTEXT",
+    "rank": 11
+  },
+  {
+    "feature": "stock_flow_error",
+    "label": "Stock Flow Error",
+    "mean_abs_shap": 0.007573365618340978,
+    "category": "CONTROLLABLE",
+    "rank": 12
+  },
+  {
+    "feature": "progress",
+    "label": "Transition Progress",
+    "mean_abs_shap": 0.007425700147620413,
+    "category": "CONTEXT",
+    "rank": 13
+  },
+  {
+    "feature": "basis_weight",
+    "label": "Basis Weight",
+    "mean_abs_shap": 0.004171468055568087,
+    "category": "CONTEXT",
+    "rank": 14
+  },
+  {
+    "feature": "basis_weight_setpoint",
+    "label": "Basis Weight Setpoint",
+    "mean_abs_shap": 0.0038652297595446043,
+    "category": "CONTEXT",
+    "rank": 15
+  },
+  {
+    "feature": "caliper",
+    "label": "Caliper",
+    "mean_abs_shap": 0.0024537566563048855,
+    "category": "CONTEXT",
+    "rank": 16
+  },
+  {
+    "feature": "machine_speed_error",
+    "label": "Machine Speed Error",
+    "mean_abs_shap": 0.002246468904425031,
+    "category": "CONTROLLABLE",
+    "rank": 17
+  },
+  {
+    "feature": "ash_trend_3m",
+    "label": "Ash Trend (3 min)",
+    "mean_abs_shap": 0.002190291578303313,
+    "category": "CONTEXT",
+    "rank": 18
+  },
+  {
+    "feature": "filler_flow",
+    "label": "Filler Flow",
+    "mean_abs_shap": 0.0021360016157604238,
+    "category": "CONTROLLABLE",
+    "rank": 19
+  },
+  {
+    "feature": "machine_speed_error_pct",
+    "label": "Machine Speed Deviation %",
+    "mean_abs_shap": 0.0021255004469495744,
+    "category": "CONTROLLABLE",
+    "rank": 20
+  },
+  {
+    "feature": "machine_speed_range_pos",
+    "label": "Machine Speed Limit Position",
+    "mean_abs_shap": 0.0019974965678407133,
+    "category": "CONTROLLABLE",
+    "rank": 21
+  },
+  {
+    "feature": "stock_flow",
+    "label": "Stock Flow",
+    "mean_abs_shap": 0.0019832601793174395,
+    "category": "CONTROLLABLE",
+    "rank": 22
+  },
+  {
+    "feature": "filler_flow_error_pct",
+    "label": "Filler Flow Deviation %",
+    "mean_abs_shap": 0.001787237564234465,
+    "category": "CONTROLLABLE",
+    "rank": 23
+  },
+  {
+    "feature": "filler_flow_error",
+    "label": "Filler Flow Error",
+    "mean_abs_shap": 0.0017521198370492944,
+    "category": "CONTROLLABLE",
+    "rank": 24
+  },
+  {
+    "feature": "ash",
+    "label": "Ash",
+    "mean_abs_shap": 0.0016534393313677182,
+    "category": "CONTEXT",
+    "rank": 25
+  },
+  {
+    "feature": "moisture",
+    "label": "Moisture",
+    "mean_abs_shap": 0.0014917449067904844,
+    "category": "CONTEXT",
+    "rank": 26
+  },
+  {
+    "feature": "stock_flow_trend_3m",
+    "label": "Stock Flow Trend (3 min)",
+    "mean_abs_shap": 0.0014611930637032974,
+    "category": "CONTROLLABLE",
+    "rank": 27
+  },
+  {
+    "feature": "filler_flow_range_pos",
+    "label": "Filler Flow Limit Position",
+    "mean_abs_shap": 0.0014471071689713658,
+    "category": "CONTROLLABLE",
+    "rank": 28
+  },
+  {
+    "feature": "steam_pressure_range_pos",
+    "label": "Steam Pressure Limit Position",
+    "mean_abs_shap": 0.001210738040019742,
+    "category": "CONTROLLABLE",
+    "rank": 29
+  },
+  {
+    "feature": "steam_pressure_error",
+    "label": "Steam Pressure Error",
+    "mean_abs_shap": 0.0012028629296562652,
+    "category": "CONTROLLABLE",
+    "rank": 30
+  },
+  {
+    "feature": "steam_pressure",
+    "label": "Steam Pressure",
+    "mean_abs_shap": 0.0010911681542196967,
+    "category": "CONTROLLABLE",
+    "rank": 31
+  },
+  {
+    "feature": "steam_pressure_error_pct",
+    "label": "Steam Pressure Deviation %",
+    "mean_abs_shap": 0.0010786589507050203,
+    "category": "CONTROLLABLE",
+    "rank": 32
+  },
+  {
+    "feature": "machine_speed",
+    "label": "Machine Speed",
+    "mean_abs_shap": 0.0009451750216500533,
+    "category": "CONTROLLABLE",
+    "rank": 33
+  },
+  {
+    "feature": "machine_speed_trend_1m",
+    "label": "Machine Speed Trend (1 min)",
+    "mean_abs_shap": 0.00040186969415008915,
+    "category": "CONTROLLABLE",
+    "rank": 34
+  },
+  {
+    "feature": "moisture_trend_3m",
+    "label": "Moisture Trend (3 min)",
+    "mean_abs_shap": 0.0003575913096544391,
+    "category": "CONTEXT",
+    "rank": 35
+  },
+  {
+    "feature": "caliper_trend_3m",
+    "label": "Caliper Trend (3 min)",
+    "mean_abs_shap": 0.0003390293948011812,
+    "category": "CONTEXT",
+    "rank": 36
+  },
+  {
+    "feature": "steam_pressure_trend_3m",
+    "label": "Steam Pressure Trend (3 min)",
+    "mean_abs_shap": 0.0003297738283612166,
+    "category": "CONTROLLABLE",
+    "rank": 37
+  },
+  {
+    "feature": "machine_speed_trend_3m",
+    "label": "Machine Speed Trend (3 min)",
+    "mean_abs_shap": 0.0002957561171528392,
+    "category": "CONTROLLABLE",
+    "rank": 38
+  },
+  {
+    "feature": "stock_flow_trend_1m",
+    "label": "Stock Flow Trend (1 min)",
+    "mean_abs_shap": 0.00029237671096036107,
+    "category": "CONTROLLABLE",
+    "rank": 39
+  },
+  {
+    "feature": "filler_flow_trend_3m",
+    "label": "Filler Flow Trend (3 min)",
+    "mean_abs_shap": 0.0002798918028137189,
+    "category": "CONTROLLABLE",
+    "rank": 40
+  }
+]

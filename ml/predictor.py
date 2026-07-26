@@ -3,13 +3,23 @@ Prediction service module -- PaperGrade AI.
 
 Provides a clean, reusable interface for loading trained models and
 making predictions from a feature row.  This module is designed to be
-imported by the Streamlit dashboard and FastAPI layer in later phases.
+imported by the Streamlit dashboard and FastAPI layer.
 
-Phase 2.1 fixes:
-- predicted_deviation_pct now uses the FUTURE setpoint (future_bw_setpoint)
-  when available, giving the correct deviation against where the setpoint
-  will actually be in 3 minutes (not the current setpoint).
-- Added forecast_consistency field and operator_message for the dashboard.
+Phase 3 (Hybrid Ensemble):
+- load_models() now attempts to load the trained hybrid ensemble from disk.
+  If the ensemble exists, it returns EnsembleClassifier/RegressorWrapper
+  objects that implement the same sklearn interface (predict_proba / predict).
+  If the ensemble is NOT yet trained, it falls back transparently to the
+  original RandomForest models so existing functionality is never broken.
+- predict_state() is UNCHANGED in signature and return structure.
+  New field: 'ensemble_info' is appended to the result dict when ensemble
+  is active (model names, weights, threshold).
+- All downstream consumers (API, dashboard, recommendation engine, SHAP)
+  continue to call predict_state(row, clf, reg, feature_cols) identically.
+
+Phase 2.1 fixes retained:
+- predicted_deviation_pct uses FUTURE setpoint when available.
+- Added forecast_consistency field and operator_message.
 
 Usage:
     from ml.predictor import load_models, predict_state
@@ -19,6 +29,7 @@ Usage:
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -33,6 +44,8 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.config import (
     CLASSIFIER_PATH,
+    ENSEMBLE_CLF_PATH,
+    ENSEMBLE_REG_PATH,
     FEATURE_COLS_PATH,
     OFFSPEC_THRESHOLD_PCT,
     REGRESSOR_PATH,
@@ -77,8 +90,7 @@ def _forecast_consistency(risk_prob: float, predicted_dev_pct: float) -> tuple[s
         CONSISTENT_SAFE      -- classifier < WARNING threshold AND regression
                                 predicts deviation within spec
         MODEL_DISAGREEMENT   -- classifier and regression point in opposite
-                                directions (this is valid and should be
-                                communicated honestly to the operator)
+                                directions (communicated honestly to operator)
     """
     classifier_risky = risk_prob >= RISK_WARNING_MAX          # >= 70%
     regression_offspec = abs(predicted_dev_pct) > OFFSPEC_THRESHOLD_PCT
@@ -126,27 +138,74 @@ def _forecast_consistency(risk_prob: float, predicted_dev_pct: float) -> tuple[s
 
 
 # ---------------------------------------------------------------------------
-# Model loading
+# Model loading — ensemble-aware with RF fallback
 # ---------------------------------------------------------------------------
 
 def load_models() -> tuple:
     """
-    Load trained classifier, regressor, and feature column list from disk.
+    Load trained models and return (clf_wrapper, reg_wrapper, feature_cols).
+
+    Priority:
+      1. Hybrid ensemble (ensemble_classifier.joblib + ensemble_regressor.joblib)
+         → Returns EnsembleClassifierWrapper / EnsembleRegressorWrapper objects
+           that have identical predict_proba() / predict() interfaces to sklearn.
+      2. Fallback: original RandomForest models (risk_classifier.joblib +
+         basis_weight_regressor.joblib) if ensemble not yet trained.
 
     Returns:
-        clf           : trained RandomForestClassifier
-        reg           : trained RandomForestRegressor
+        clf           : classifier (ensemble wrapper or RandomForestClassifier)
+        reg           : regressor  (ensemble wrapper or RandomForestRegressor)
         feature_cols  : list[str] of feature column names
     """
+    feature_cols = joblib.load(FEATURE_COLS_PATH) if FEATURE_COLS_PATH.exists() else None
+
+    # --- Try ensemble first ---
+    if ENSEMBLE_CLF_PATH.exists() and ENSEMBLE_REG_PATH.exists():
+        try:
+            clf_payload = joblib.load(ENSEMBLE_CLF_PATH)
+            reg_payload = joblib.load(ENSEMBLE_REG_PATH)
+
+            # Import wrapper classes from ensemble_trainer
+            from ml.ensemble_trainer import (
+                EnsembleClassifierWrapper,
+                EnsembleRegressorWrapper,
+            )
+
+            clf = EnsembleClassifierWrapper(
+                model1=clf_payload["model1"],
+                model2=clf_payload["model2"],
+                w1=clf_payload["w1"],
+                w2=clf_payload["w2"],
+                threshold=clf_payload["threshold"],
+                model1_name=clf_payload.get("model1_name", "model1"),
+                model2_name=clf_payload.get("model2_name", "model2"),
+                feature_names=clf_payload.get("feature_names", feature_cols or []),
+            )
+            reg = EnsembleRegressorWrapper(
+                model1=reg_payload["model1"],
+                model2=reg_payload["model2"],
+                w1=reg_payload["w1"],
+                w2=reg_payload["w2"],
+                model1_name=reg_payload.get("model1_name", "model1"),
+                model2_name=reg_payload.get("model2_name", "model2"),
+                feature_names=reg_payload.get("feature_names", feature_cols or []),
+            )
+            feat_cols = clf_payload.get("feature_names", feature_cols)
+            return clf, reg, feat_cols
+
+        except Exception as e:
+            print(f"[predictor] Warning: ensemble load failed ({e}). Falling back to RF.")
+
+    # --- Fallback: original RF models ---
     if not CLASSIFIER_PATH.exists():
         raise FileNotFoundError(
             f"Classifier not found at {CLASSIFIER_PATH}. "
-            "Run: python -m ml.train_classifier"
+            "Run: python -m ml.ensemble_trainer"
         )
     if not REGRESSOR_PATH.exists():
         raise FileNotFoundError(
             f"Regressor not found at {REGRESSOR_PATH}. "
-            "Run: python -m ml.train_regressor"
+            "Run: python -m ml.ensemble_trainer"
         )
 
     clf = joblib.load(CLASSIFIER_PATH)
@@ -156,7 +215,7 @@ def load_models() -> tuple:
 
 
 # ---------------------------------------------------------------------------
-# Core prediction function
+# Core prediction function — UNCHANGED SIGNATURE
 # ---------------------------------------------------------------------------
 
 def predict_state(
@@ -173,20 +232,24 @@ def predict_state(
                        plus metadata fields: basis_weight, basis_weight_setpoint,
                        future_bw_setpoint (optional -- used for correct deviation
                        display when available).
-        clf          : trained risk classifier
-        reg          : trained BW regressor
+        clf          : trained risk classifier (ensemble wrapper or RF)
+        reg          : trained BW regressor (ensemble wrapper or RF)
         feature_cols : ordered list of feature column names
 
     Returns:
         dict with prediction results, risk assessment, and forecast consistency.
+        When ensemble is active, 'ensemble_info' field is included.
 
-    KEY FIX (Phase 2.1):
+    KEY PRESERVED (Phase 2.1):
         predicted_deviation_pct is computed against the FUTURE setpoint
         (future_bw_setpoint at t+3) when available, NOT the current setpoint.
         This aligns the regression display with what the classifier was trained
-        to detect.  Using the current setpoint gives a misleadingly optimistic
-        deviation because the setpoint ramp continues moving during the 3-minute
-        prediction window.
+        to detect.
+
+    Phase 3 note:
+        Final predictions come from the real trained hybrid ensemble.
+        SHAP explains the primary model; the docstring / output makes clear
+        that the final prediction is ensemble-weighted.
     """
     if isinstance(feature_row, pd.Series):
         row = feature_row.to_dict()
@@ -241,7 +304,27 @@ def predict_state(
         consistency = "UNKNOWN"
         operator_message = "Insufficient data to assess forecast consistency."
 
-    return {
+    # Ensemble metadata (included when ensemble wrapper is active)
+    ensemble_info = None
+    if hasattr(clf, "model1_name"):
+        ensemble_info = {
+            "clf_model1": clf.model1_name,
+            "clf_model2": clf.model2_name,
+            "clf_w1": clf.w1,
+            "clf_w2": clf.w2,
+            "clf_threshold": clf.threshold,
+            "shap_note": (
+                "SHAP explains the primary ensemble model. "
+                "Final prediction is ensemble-weighted."
+            ),
+        }
+    if hasattr(reg, "model1_name") and ensemble_info is not None:
+        ensemble_info["reg_model1"] = reg.model1_name
+        ensemble_info["reg_model2"] = reg.model2_name
+        ensemble_info["reg_w1"] = reg.w1
+        ensemble_info["reg_w2"] = reg.w2
+
+    result = {
         # Current state
         "current_basis_weight": round(current_bw, 3),
         "current_setpoint": round(current_setpoint, 3),
@@ -255,7 +338,7 @@ def predict_state(
         "upper_spec_limit": round(upper_spec, 3),
         "lower_spec_limit": round(lower_spec, 3),
         "setpoint_used": setpoint_used,
-        # Predictions
+        # Predictions — from REAL trained hybrid ensemble (Phase 3)
         "predicted_basis_weight_3m": round(predicted_bw, 3),
         "predicted_deviation_pct": round(predicted_dev_pct, 4) if not np.isnan(predicted_dev_pct) else None,
         "risk_probability": round(risk_prob, 4),
@@ -270,6 +353,11 @@ def predict_state(
         "transition_id": row.get("transition_id"),
     }
 
+    if ensemble_info is not None:
+        result["ensemble_info"] = ensemble_info
+
+    return result
+
 
 def predict_batch(
     feature_df: pd.DataFrame,
@@ -281,6 +369,7 @@ def predict_batch(
     Make predictions for a DataFrame of feature rows.
     Returns a copy with added prediction columns.
     Uses future_bw_setpoint when available for correct deviation display.
+    Works with both ensemble wrappers and plain sklearn models.
     """
     X = feature_df[feature_cols].values
     risk_prob = clf.predict_proba(X)[:, 1]
